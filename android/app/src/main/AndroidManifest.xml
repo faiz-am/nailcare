@@ -20,6 +20,11 @@
             android:name="com.google.android.geo.API_KEY"
             android:value="AIzaSyBkL7BdXCB9U4NiJWxhM0a-Ad9HjJkKAOU" />
 
+        <!-- ✅ GOOGLE SIGN-IN CLIENT ID (ANDROID) -->
+        <meta-data
+            android:name="com.google.android.gms.client_id"
+            android:value="158184639420-tvo0b33v9smum10hg0pe9ha0n2obvn79.apps.googleusercontent.com" />
+        
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -41,8 +46,7 @@
 
         <meta-data
             android:name="flutterEmbedding"
-            android:value="2" />
-
+            android:value="2"/>
     </application>
 
 </manifest>

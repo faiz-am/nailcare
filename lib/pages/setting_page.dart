@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-
-import 'history_page.dart';
 import '../auth/login_page.dart';
 import '../services/auth_service.dart';
+import '../services/google_auth_service.dart';
+import 'history_page.dart';
 
 class SettingPage extends StatelessWidget {
   const SettingPage({super.key});
@@ -12,7 +12,7 @@ class SettingPage extends StatelessWidget {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text("Logout"),
-        content: const Text("Apakah Anda yakin ingin keluar dari aplikasi?"),
+        content: const Text("Apakah Anda yakin ingin keluar?"),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -22,8 +22,10 @@ class SettingPage extends StatelessWidget {
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.redAccent,
             ),
-            onPressed: () {
-              AuthService.logout();
+            onPressed: () async {
+              await GoogleAuthService.logout();
+              await AuthService.logout();
+
               Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(builder: (_) => const LoginPage()),
@@ -42,16 +44,48 @@ class SettingPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          "Pengaturan",
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 24),
+        /// PROFILE
+        FutureBuilder<String?>(
+          future: AuthService.getUsername(),
+          builder: (context, snapshot) {
+            final username = snapshot.data ?? "Guest";
 
+            return Row(
+              children: [
+                const CircleAvatar(
+                  radius: 26,
+                  backgroundColor: Colors.pinkAccent,
+                  child: Icon(Icons.person, color: Colors.white),
+                ),
+                const SizedBox(width: 14),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      username,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const Text(
+                      "Pengguna Aplikasi",
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+
+        const SizedBox(height: 24),
+        const Divider(),
+
+        /// HISTORY
         ListTile(
           leading: const Icon(Icons.history),
           title: const Text("Riwayat Analisis"),
-          subtitle: const Text("Lihat hasil analisis sebelumnya"),
           onTap: () {
             Navigator.push(
               context,
@@ -62,6 +96,7 @@ class SettingPage extends StatelessWidget {
 
         const Divider(),
 
+        /// LOGOUT
         ListTile(
           leading: const Icon(Icons.logout, color: Colors.red),
           title: const Text("Logout"),

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import '../services/comment_service.dart';
+import '../services/auth_service.dart';
 
 import 'upload_page.dart';
 import 'map_page.dart';
 import 'tips_page.dart';
 import 'setting_page.dart';
+import 'comment_page.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -14,159 +17,262 @@ class MainPage extends StatefulWidget {
 
 class _MainPageState extends State<MainPage> {
   int _tabIndex = 0;
+  bool loading = true;
+  bool welcomeShown = false;
 
-  Widget _featureCard({
-    required BuildContext context,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-    required Widget page,
-  }) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => page),
-        );
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: LinearGradient(
-            colors: [
-              color.withOpacity(0.9),
-              color.withOpacity(0.7),
-            ],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: color.withOpacity(0.35),
-              blurRadius: 10,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.25),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 32, color: Colors.white),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.9),
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(
-              Icons.arrow_forward_ios,
-              color: Colors.white,
-              size: 18,
-            ),
-          ],
-        ),
-      ),
-    );
+  List<Map<String, dynamic>> comments = [];
+  String username = "Guest";
+
+  @override
+  void initState() {
+    super.initState();
+    loadUser();
+    loadComments();
   }
 
-  Widget _homeContent(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            "Selamat Datang ",
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            "Pilih fitur yang ingin Anda gunakan",
-            style: TextStyle(color: Colors.grey.shade600),
-          ),
-          const SizedBox(height: 24),
+  Future<void> loadUser() async {
+    final loggedIn = await AuthService.isLoggedIn();
+    if (!loggedIn) return;
 
-          _featureCard(
-            context: context,
-            icon: Icons.camera_alt,
-            title: "Analisis Kuku",
-            subtitle: "Scan & deteksi bentuk kuku",
-            color: Colors.pink,
-            page: const UploadPage(),
+    final name = await AuthService.getUsername();
+    if (name != null && name.isNotEmpty) {
+      username = name;
+    }
+  }
+
+  Future<void> loadComments() async {
+    final data = await CommentService.getComments();
+    setState(() {
+      comments = data;
+      loading = false;
+    });
+  }
+
+  // ================= FEATURE ICON =================
+  Widget _featureIcon({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.18),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Icon(icon, color: color, size: 28),
           ),
-          _featureCard(
-            context: context,
-            icon: Icons.map,
-            title: "Salon Terdekat",
-            subtitle: "Cari salon di sekitar Anda",
-            color: Colors.teal,
-            page: const MapPage(),
-          ),
-          _featureCard(
-            context: context,
-            icon: Icons.lightbulb,
-            title: "Tips Perawatan",
-            subtitle: "Rekomendasi perawatan kuku",
-            color: Colors.orange,
-            page: const TipsPage(),
-          ),
+          const SizedBox(height: 8),
+          Text(label, style: const TextStyle(fontSize: 12)),
         ],
       ),
     );
   }
 
+  // ================= HOME CONTENT =================
+  Widget _homeContent(BuildContext context) {
+    /// 🔔 Snackbar SELAMAT DATANG (HANYA DI HOME)
+    if (!welcomeShown && username != "Guest") {
+      welcomeShown = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("👋 Selamat Datang, $username"),
+            duration: const Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        );
+      });
+    }
+
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          const SizedBox(height: 24),
+
+          // ===== FEATURE MENU =====
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _featureIcon(
+                  icon: Icons.camera_alt,
+                  label: "Analisis Kuku",
+                  color: Colors.pink,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const UploadPage()),
+                  ),
+                ),
+                _featureIcon(
+                  icon: Icons.map,
+                  label: "Salon",
+                  color: Colors.teal,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const MapPage()),
+                  ),
+                ),
+                _featureIcon(
+                  icon: Icons.lightbulb,
+                  label: "Tips",
+                  color: Colors.orange,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const TipsPage()),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 32),
+
+          // ===== COMMENT HEADER =====
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  "Komentar Terbaru",
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                GestureDetector(
+                  onTap: () async {
+                    final loggedIn = await AuthService.isLoggedIn();
+                    if (!loggedIn) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text("Login untuk memberi komentar"),
+                        ),
+                      );
+                      return;
+                    }
+
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const CommentPage()),
+                    ).then((_) => loadComments());
+                  },
+                  child: Column(
+                    children: const [
+                      Icon(Icons.comment, color: Colors.orange),
+                      SizedBox(height: 2),
+                      Text("Komentar", style: TextStyle(fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          // ===== COMMENT LIST =====
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: loading
+                ? const Center(child: CircularProgressIndicator())
+                : comments.isEmpty
+                    ? Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Text("Belum ada komentar"),
+                      )
+                    : Column(
+                        children: comments.take(3).map((c) {
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: ListTile(
+                              leading: const CircleAvatar(
+                                backgroundColor: Color(0xFFE8DEF8),
+                                child: Icon(Icons.person,
+                                    color: Colors.deepPurple),
+                              ),
+                              title: Text(
+                                c["username"],
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold),
+                              ),
+                              subtitle: Text(c["content"]),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+          ),
+
+          const SizedBox(height: 20),
+        ],
+      ),
+    );
+  }
+
+  // ================= MAIN =================
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F9F9),
-      appBar: AppBar(
-        title: Text(_tabIndex == 0 ? "Nail Beauty" : "Pengaturan"),
-        centerTitle: true,
+      body: Column(
+        children: [
+          // ===== GLOBAL HEADER =====
+          SafeArea(
+            bottom: false,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+              decoration: const BoxDecoration(
+                color: Color(0xFFFFF1F6),
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(26),
+                  bottomRight: Radius.circular(26),
+                ),
+              ),
+              child: const Text(
+                "Nail Beauty",
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.pink,
+                ),
+              ),
+            ),
+          ),
+
+          Expanded(
+            child: IndexedStack(
+              index: _tabIndex,
+              children: [
+                _homeContent(context),
+                const SettingPage(),
+              ],
+            ),
+          ),
+        ],
       ),
-      body: _tabIndex == 0
-          ? _homeContent(context)
-          : const SettingPage(),
+
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _tabIndex,
         onTap: (i) => setState(() => _tabIndex = i),
-        selectedItemColor: Colors.pink,
         items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
           BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: "Home",
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.settings),
-            label: "Setting",
-          ),
+              icon: Icon(Icons.settings), label: "Setting"),
         ],
       ),
     );

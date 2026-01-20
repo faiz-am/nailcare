@@ -3,8 +3,9 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService {
-  static const String baseUrl = "http://192.168.56.57:5000";
+  static const String baseUrl = "http://192.168.1.7:5000";
   static const String tokenKey = "access_token";
+  static const String emailKey = "user_email";
 
   /// LOGIN
   static Future<bool> login(String email, String password) async {
@@ -21,17 +22,19 @@ class AuthService {
       final data = jsonDecode(res.body);
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(tokenKey, data["access_token"]);
+      await prefs.setString(emailKey, data["user"]["email"]);
       return true;
     }
     return false;
   }
 
   /// REGISTER
-  static Future<bool> register(String email, String password) async {
+  static Future<bool> register(String username, String email, String password) async {
     final res = await http.post(
       Uri.parse("$baseUrl/api/register"),
       headers: {"Content-Type": "application/json"},
       body: jsonEncode({
+        "username": username,
         "email": email,
         "password": password,
       }),
@@ -44,6 +47,14 @@ class AuthService {
   static Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(tokenKey);
+  }
+
+  /// GET USERNAME (PAKAI EMAIL DEPAN)
+  static Future<String?> getUsername() async {
+    final prefs = await SharedPreferences.getInstance();
+    final email = prefs.getString(emailKey);
+    if (email == null) return null;
+    return email.split("@").first;
   }
 
   /// CHECK LOGIN
