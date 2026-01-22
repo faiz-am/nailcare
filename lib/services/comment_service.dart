@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'auth_service.dart';
 
 class CommentService {
-  static const String baseUrl = "http://192.168.1.7:5000";
+  static const String baseUrl = "https://interestedly-fawnlike-sachiko.ngrok-free.dev";
 
   /// GET COMMENTS (PUBLIK)
   static Future<List<Map<String, dynamic>>> getComments() async {

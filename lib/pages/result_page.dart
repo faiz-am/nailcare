@@ -1,19 +1,15 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image/image.dart' as img;
-
 import 'recommendation_page.dart';
 
 class ResultPage extends StatelessWidget {
-  final String shape;          // OVAL / SQUARE / ALMOND
-  final File imageFile;        // FOTO KUKU USER
-  final img.Image mask;        // MASK HASIL SEGMENTASI
+  final String shape;     // OVAL / SQUARE / ALMOND
+  final File imageFile;   // FOTO KUKU USER
 
   const ResultPage({
     super.key,
     required this.shape,
     required this.imageFile,
-    required this.mask,
   });
 
   @override
@@ -61,7 +57,6 @@ class ResultPage extends StatelessWidget {
                     builder: (_) => RecommendationPage(
                       shape: shape,
                       imageFile: imageFile,
-                      nailMask: mask,
                     ),
                   ),
                 );

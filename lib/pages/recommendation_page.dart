@@ -1,22 +1,18 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image/image.dart' as img;
 
 import '../data/nail_art_data.dart';
-import '../models/nail_art.dart';
 import 'layout_page.dart';
 import 'upload_page.dart';
 
 class RecommendationPage extends StatelessWidget {
   final String shape;
   final File imageFile;
-  final img.Image nailMask;
 
   const RecommendationPage({
     super.key,
     required this.shape,
     required this.imageFile,
-    required this.nailMask,
   });
 
   @override
@@ -61,8 +57,7 @@ class RecommendationPage extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       ClipRRect(
                         borderRadius:
@@ -91,28 +86,23 @@ class RecommendationPage extends StatelessWidget {
                             ),
                             const SizedBox(height: 12),
                             ElevatedButton.icon(
-                              icon:
-                                  const Icon(Icons.brush),
-                              label: const Text(
-                                  "Pasang ke Kuku"),
-                              style: ElevatedButton
-                                  .styleFrom(
+                              icon: const Icon(Icons.brush),
+                              label:
+                                  const Text("Atur Nail Art"),
+                              style: ElevatedButton.styleFrom(
                                 minimumSize:
-                                    const Size(
-                                        double.infinity,
-                                        45),
+                                    const Size(double.infinity, 45),
                               ),
                               onPressed: () {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (_) =>
-                                        LayoutPage(
-                                      originalImage:
-                                          imageFile,
-                                      userMask: nailMask,
-                                      nailArt: art,
-                                    ),
+                                    builder: (_) => LayoutPage(
+                                    baseImagePath: imageFile.path,
+                                    nailArtImage: art.image,
+                                    selectedShape: shape,
+                                  )
+,
                                   ),
                                 );
                               },

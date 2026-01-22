@@ -5,6 +5,7 @@ import 'package:tflite_flutter/tflite_flutter.dart';
 class TFLiteService {
   static Interpreter? _interpreter;
 
+  // ================= LOAD MODEL =================
   static Future<void> loadModel() async {
     if (_interpreter != null) return;
 
@@ -14,14 +15,13 @@ class TFLiteService {
     );
   }
 
+  // ================= SEGMENTATION =================
   static Future<img.Image> segment(File imageFile) async {
     await loadModel();
 
-    /// 1️⃣ Decode original image
     final raw = imageFile.readAsBytesSync();
     final original = img.decodeImage(raw)!;
 
-    /// 2️⃣ Resize for model input
     final resized = img.copyResize(
       original,
       width: 256,
@@ -29,7 +29,7 @@ class TFLiteService {
       interpolation: img.Interpolation.linear,
     );
 
-    /// 3️⃣ INPUT [1,256,256,3]
+    /// INPUT
     final input = List.generate(
       1,
       (_) => List.generate(
@@ -48,7 +48,7 @@ class TFLiteService {
       ),
     );
 
-    /// 4️⃣ OUTPUT [1,256,256,1]
+    /// OUTPUT
     final output = List.generate(
       1,
       (_) => List.generate(
@@ -60,31 +60,79 @@ class TFLiteService {
       ),
     );
 
-    /// 5️⃣ Run inference
     _interpreter!.run(input, output);
 
-    /// 6️⃣ Convert to binary mask (256x256)
-    final smallMask = img.Image(
-      width: 256,
-      height: 256,
-    );
+    final smallMask = img.Image(width: 256, height: 256);
 
     for (int y = 0; y < 256; y++) {
       for (int x = 0; x < 256; x++) {
         final v = output[0][y][x][0];
-        final c = v > 0.3 ? 255 : 0; // ⚠️ threshold lebih aman
+        final c = v > 0.25 ? 255 : 0;
         smallMask.setPixelRgb(x, y, c, c, c);
       }
     }
 
-    /// 7️⃣ 🔥 RESIZE MASK KE UKURAN ASLI (INI KUNCI)
+    /// 🔥 Manual Morphological Closing
+    final dilated = _dilate(smallMask);
+    final refined = _erode(dilated);
+
     final fullMask = img.copyResize(
-      smallMask,
+      refined,
       width: original.width,
       height: original.height,
       interpolation: img.Interpolation.nearest,
     );
 
     return fullMask;
+  }
+
+  // ================= MANUAL DILATE =================
+  static img.Image _dilate(img.Image src) {
+    final out = img.Image.from(src);
+
+    for (int y = 1; y < src.height - 1; y++) {
+      for (int x = 1; x < src.width - 1; x++) {
+        bool shouldFill = false;
+
+        for (int ky = -1; ky <= 1; ky++) {
+          for (int kx = -1; kx <= 1; kx++) {
+            if (src.getPixel(x + kx, y + ky).r > 128) {
+              shouldFill = true;
+            }
+          }
+        }
+
+        if (shouldFill) {
+          out.setPixelRgb(x, y, 255, 255, 255);
+        }
+      }
+    }
+
+    return out;
+  }
+
+  // ================= MANUAL ERODE =================
+  static img.Image _erode(img.Image src) {
+    final out = img.Image.from(src);
+
+    for (int y = 1; y < src.height - 1; y++) {
+      for (int x = 1; x < src.width - 1; x++) {
+        bool shouldRemove = false;
+
+        for (int ky = -1; ky <= 1; ky++) {
+          for (int kx = -1; kx <= 1; kx++) {
+            if (src.getPixel(x + kx, y + ky).r < 128) {
+              shouldRemove = true;
+            }
+          }
+        }
+
+        if (shouldRemove) {
+          out.setPixelRgb(x, y, 0, 0, 0);
+        }
+      }
+    }
+
+    return out;
   }
 }

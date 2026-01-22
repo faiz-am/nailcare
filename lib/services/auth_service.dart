@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService {
-  static const String baseUrl = "http://192.168.1.7:5000";
+  static const String baseUrl = "https://interestedly-fawnlike-sachiko.ngrok-free.dev";
   static const String tokenKey = "access_token";
   static const String emailKey = "user_email";
 

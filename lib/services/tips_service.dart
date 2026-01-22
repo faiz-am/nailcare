@@ -4,7 +4,7 @@ import '../models/tip.dart';
 import 'auth_service.dart';
 
 class TipsService {
-  static const String baseUrl = "http://192.168.1.7:5000";
+  static const String baseUrl = "https://interestedly-fawnlike-sachiko.ngrok-free.dev";
 
   static Future<List<Tip>> fetchTips() async {
     final token = await AuthService.getToken();

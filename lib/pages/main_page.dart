@@ -7,6 +7,7 @@ import 'map_page.dart';
 import 'tips_page.dart';
 import 'setting_page.dart';
 import 'comment_page.dart';
+import 'chatbot_page.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -36,7 +37,9 @@ class _MainPageState extends State<MainPage> {
 
     final name = await AuthService.getUsername();
     if (name != null && name.isNotEmpty) {
-      username = name;
+      setState(() {
+        username = name;
+      });
     }
   }
 
@@ -77,7 +80,6 @@ class _MainPageState extends State<MainPage> {
 
   // ================= HOME CONTENT =================
   Widget _homeContent(BuildContext context) {
-    /// 🔔 Snackbar SELAMAT DATANG (HANYA DI HOME)
     if (!welcomeShown && username != "Guest") {
       welcomeShown = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -162,7 +164,8 @@ class _MainPageState extends State<MainPage> {
 
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const CommentPage()),
+                      MaterialPageRoute(
+                          builder: (_) => const CommentPage()),
                     ).then((_) => loadComments());
                   },
                   child: Column(
@@ -218,7 +221,7 @@ class _MainPageState extends State<MainPage> {
                       ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 80),
         ],
       ),
     );
@@ -230,7 +233,6 @@ class _MainPageState extends State<MainPage> {
     return Scaffold(
       body: Column(
         children: [
-          // ===== GLOBAL HEADER =====
           SafeArea(
             bottom: false,
             child: Container(
@@ -253,7 +255,6 @@ class _MainPageState extends State<MainPage> {
               ),
             ),
           ),
-
           Expanded(
             child: IndexedStack(
               index: _tabIndex,
@@ -266,11 +267,46 @@ class _MainPageState extends State<MainPage> {
         ],
       ),
 
+      // ================= FLOATING CHAT BUTTON =================
+      floatingActionButton: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.pink.withOpacity(0.4),
+              blurRadius: 12,
+              spreadRadius: 2,
+            ),
+          ],
+        ),
+        child: FloatingActionButton(
+          backgroundColor: Colors.pink,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const ChatbotPage(),
+              ),
+            );
+          },
+          child: const Icon(Icons.chat_bubble_rounded,
+              color: Colors.white),
+        ),
+      ),
+
+      floatingActionButtonLocation:
+          FloatingActionButtonLocation.endFloat,
+
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _tabIndex,
+        selectedItemColor: Colors.pink,
         onTap: (i) => setState(() => _tabIndex = i),
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.home), label: "Home"),
           BottomNavigationBarItem(
               icon: Icon(Icons.settings), label: "Setting"),
         ],

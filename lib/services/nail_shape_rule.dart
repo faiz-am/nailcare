@@ -22,6 +22,10 @@ class NailShapeRule {
 
     if (ratio > 0.85 && ratio < 1.15) return "OVAL";
     if (ratio <= 0.85) return "ALMOND";
+
+    // Tambahan baru
+    if (ratio >= 1.15 && ratio < 1.3) return "ROUND";
+
     return "SQUARE";
   }
 }

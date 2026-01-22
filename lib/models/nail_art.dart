@@ -1,20 +1,31 @@
 class NailArt {
-  /// Path asset gambar nail art
   final String image;
-
-  /// Cocok untuk acara apa
   final String event;
-
-  /// Link ecommerce (opsional)
   final String ecommerce;
-
-  /// Bentuk kuku yang cocok (OVAL, SQUARE, ALMOND)
   final List<String> shapes;
 
-  const NailArt({
+  NailArt({
     required this.image,
     required this.event,
     required this.ecommerce,
     required this.shapes,
   });
+
+  Map<String, dynamic> toJson() {
+    return {
+      "image": image,
+      "event": event,
+      "ecommerce": ecommerce,
+      "shapes": shapes,
+    };
+  }
+
+  factory NailArt.fromJson(Map<String, dynamic> json) {
+    return NailArt(
+      image: json["image"],
+      event: json["event"],
+      ecommerce: json["ecommerce"],
+      shapes: List<String>.from(json["shapes"]),
+    );
+  }
 }
